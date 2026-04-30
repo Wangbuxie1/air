@@ -1,0 +1,42 @@
+# Data and generated outputs
+dataset/
+relufrank/
+uploads/
+web_outputs/
+runs/
+model/
+
+# Model weights and large artifacts
+*.pt
+*.pth
+*.onnx
+*.engine
+*.weights
+*.ckpt
+
+# Evaluation / runtime outputs
+evaluation_results.json
+web/history.json
+*.log
+logs/
+cache/
+.cache/
+
+# Python cache and virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+
+# IDE / OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp

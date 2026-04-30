@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>跑道目标检测系统 | Runway Detection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style-enhanced.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- 侧边栏 -->
+        <aside class="sidebar">
+            <div class="logo">
+                <i class="fas fa-plane-departure"></i>
+                <span>RunwayAI</span>
+            </div>
+            <nav class="nav-menu">
+                <a href="#" class="nav-item active" data-section="detect">
+                    <i class="fas fa-search"></i>
+                    <span>目标检测</span>
+                </a>
+                <a href="#" class="nav-item" data-section="history">
+                    <i class="fas fa-history"></i>
+                    <span>检测历史</span>
+                </a>
+                <a href="#" class="nav-item" data-section="stats">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>统计信息</span>
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="model-info">
+                    <i class="fas fa-brain"></i>
+                    <span>YOLOv11</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <!-- 顶部栏 -->
+            <header class="top-bar">
+                <h1 class="page-title">跑道目标检测系统</h1>
+                <div class="top-actions">
+                    <button class="btn btn-secondary" id="clearBtn">
+                        <i class="fas fa-trash"></i>
+                        清空历史
+                    </button>
+                </div>
+            </header>
+
+            <!-- 检测区域 -->
+            <section class="section active" id="detect-section">
+                <!-- 上传区域 -->
+                <div class="upload-container">
+                    <div class="upload-zone" id="uploadZone">
+                        <input type="file" id="fileInput" multiple accept="image/*,video/*" hidden>
+                        <div class="upload-content">
+                            <div class="upload-icon">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                            </div>
+                            <h3>拖拽文件到此处或点击上传</h3>
+                            <p>支持多张图片或视频同时上传</p>
+                            <div class="upload-formats">
+                                <span class="format-tag">JPG</span>
+                                <span class="format-tag">PNG</span>
+                                <span class="format-tag">MP4</span>
+                                <span class="format-tag">AVI</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 参数设置 -->
+                <div class="params-panel">
+                    <h4><i class="fas fa-sliders-h"></i> 检测参数</h4>
+                    <div class="param-row">
+                        <div class="param-item">
+                            <label>置信度阈值</label>
+                            <div class="slider-container">
+                                <input type="range" id="confSlider" min="0.1" max="0.9" step="0.05" value="0.25">
+                                <span class="slider-value" id="confValue">0.25</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 文件预览列表 -->
+                <div class="preview-panel" id="previewPanel" style="display: none;">
+                    <div class="panel-header">
+                        <h4><i class="fas fa-images"></i> 待检测文件</h4>
+                        <span class="file-count" id="fileCount">0 个文件</span>
+                    </div>
+                    <div class="preview-grid" id="previewGrid"></div>
+                    <div class="panel-actions">
+                        <button class="btn btn-primary btn-large" id="detectBtn" disabled>
+                            <i class="fas fa-play"></i>
+                            开始检测
+                        </button>
+                        <button class="btn btn-secondary" id="clearFilesBtn">
+                            <i class="fas fa-times"></i>
+                            清空列表
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 检测结果 -->
+                <div class="results-panel" id="resultsPanel" style="display: none;">
+                    <div class="panel-header">
+                        <h4><i class="fas fa-check-circle"></i> 检测结果</h4>
+                        <div class="result-stats" id="resultStats"></div>
+                    </div>
+                    <div class="results-grid" id="resultsGrid"></div>
+                </div>
+
+                <!-- 加载状态 - 骨架屏 -->
+                <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+                    <div class="skeleton-loader">
+                        <div class="skeleton-header"></div>
+                        <div class="skeleton-grid">
+                            <div class="skeleton-card"></div>
+                            <div class="skeleton-card"></div>
+                            <div class="skeleton-card"></div>
+                        </div>
+                        <div class="progress-container">
+                            <div class="progress-bar" id="progressBar">
+                                <div class="progress-fill" id="progressFill"></div>
+                            </div>
+                            <p class="progress-text" id="progressText">0%</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 对比模态框 -->
+                <div class="modal comparison-modal" id="comparisonModal">
+                    <div class="modal-content comparison-content">
+                        <div class="modal-header">
+                            <h3><i class="fas fa-columns"></i> 检测对比</h3>
+                            <button class="modal-close" id="comparisonClose">&times;</button>
+                        </div>
+                        <div class="comparison-container">
+                            <div class="comparison-slider" id="comparisonSlider">
+                                <div class="comparison-before">
+                                    <img id="comparisonBefore" src="" alt="原图">
+                                    <span class="comparison-label">原图</span>
+                                </div>
+                                <div class="comparison-after">
+                                    <img id="comparisonAfter" src="" alt="检测结果">
+                                    <span class="comparison-label">检测结果</span>
+                                </div>
+                                <div class="comparison-handle" id="comparisonHandle">
+                                    <i class="fas fa-arrows-alt-h"></i>
+                                </div>
+                            </div>
+                            <div class="comparison-controls">
+                                <button class="btn btn-secondary" id="toggleViewBtn">
+                                    <i class="fas fa-exchange-alt"></i> 切换视图
+                                </button>
+                                <button class="btn btn-primary" id="flip3DBtn">
+                                    <i class="fas fa-cube"></i> 3D翻转
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 视频控制面板 - 实时流控制 -->
+                <div class="video-controls-panel" id="streamControlsPanel" style="display: none;">
+                    <div class="video-control-bar">
+                        <button class="control-btn" id="streamPlayPauseBtn" title="暂停/继续">
+                            <i class="fas fa-pause"></i>
+                        </button>
+                        <div class="stream-info">
+                            <i class="fas fa-info-circle"></i>
+                            <span>实时检测流仅支持暂停/继续，暂不支持快进后退</span>
+                        </div>
+                        <div class="stream-status-text" id="streamStatusText">
+                            <i class="fas fa-circle" style="color: #22c55e;"></i> 实时检测中
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 历史记录区域 -->
+            <section class="section" id="history-section">
+                <div class="history-container">
+                    <div class="panel-header">
+                        <h4><i class="fas fa-history"></i> 检测历史</h4>
+                        <button class="btn btn-secondary" id="refreshHistoryBtn">
+                            <i class="fas fa-sync"></i>
+                            刷新
+                        </button>
+                    </div>
+                    <div class="history-list" id="historyList">
+                        <div class="empty-state">
+                            <i class="fas fa-inbox"></i>
+                            <p>暂无检测记录</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 统计信息区域 -->
+            <section class="section" id="stats-section">
+                <div class="stats-container">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon blue">
+                                <i class="fas fa-image"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="statImages">0</span>
+                                <span class="stat-label">已处理图片</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon green">
+                                <i class="fas fa-video"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="statVideos">0</span>
+                                <span class="stat-label">已处理视频</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon purple">
+                                <i class="fas fa-tasks"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value" id="statTotal">0</span>
+                                <span class="stat-label">总检测次数</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon orange">
+                                <i class="fas fa-brain"></i>
+                            </div>
+                            <div class="stat-info">
+                                <span class="stat-value">YOLOv11</span>
+                                <span class="stat-label">检测模型</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 图片预览模态框 -->
+    <div class="modal" id="imageModal">
+        <div class="modal-content">
+            <span class="modal-close">&times;</span>
+            <img id="modalImage" src="" alt="预览">
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+    <script src="{{ url_for('static', filename='app-enhanced.js') }}"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
